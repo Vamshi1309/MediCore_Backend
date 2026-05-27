@@ -41,7 +41,7 @@ public class DoctorProfileEntity {
     private String specialization;
 
     @Min(0)
-    private int experienceInYears;
+    private Integer experienceInYears;
 
     @Column(columnDefinition = "TEXT")
     private String availabilityJson;
