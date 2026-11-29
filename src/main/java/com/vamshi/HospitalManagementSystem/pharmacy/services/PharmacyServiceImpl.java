@@ -24,6 +24,9 @@ import com.vamshi.HospitalManagementSystem.prescription.dtos.enums.DispensingSta
 import com.vamshi.HospitalManagementSystem.prescription.entities.PrescriptionEntity;
 import com.vamshi.HospitalManagementSystem.prescription.repositories.PrescriptionRepository;
 import com.vamshi.HospitalManagementSystem.user.entities.UserEntity;
+import com.vamshi.HospitalManagementSystem.common.utils.AccessGuard;
+import com.vamshi.HospitalManagementSystem.common.enums.Role;
+import org.springframework.security.access.AccessDeniedException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -36,6 +39,7 @@ public class PharmacyServiceImpl implements PharmacyService {
         private final InventoryRepository inventoryRepository;
         private final PrescriptionRepository prescriptionRepository;
         private final AuthUtil authUtil;
+        private final AccessGuard guard;
 
         @Override
         @Transactional
@@ -120,7 +124,7 @@ public class PharmacyServiceImpl implements PharmacyService {
         @Override
         public List<DispenseResponse> getDispenseHistoryByPatient(
                         UUID patientId) {
-
+                guard.requireSelfIfPatient(patientId);
                 List<DispenseEntity> history = dispenseRepository
                                 .findByPatientIdOrderByDispensedAtDesc(patientId);
 
@@ -133,6 +137,18 @@ public class PharmacyServiceImpl implements PharmacyService {
         @Override
         public List<DispenseResponse> getDispenseHistoryByPharmacist(
                         UUID pharmacistId) {
+
+                UserEntity me = guard.me();
+
+                if (me.getRole() == Role.PHARMACIST
+                                && !me.getId().equals(pharmacistId)) {
+                        deny();
+                }
+
+                if (me.getRole() != Role.PHARMACIST
+                                && me.getRole() != Role.ADMIN) {
+                        deny();
+                }
 
                 List<DispenseEntity> history = dispenseRepository
                                 .findByDispensedByIdOrderByDispensedAtDesc(pharmacistId);
@@ -152,6 +168,26 @@ public class PharmacyServiceImpl implements PharmacyService {
         public List<DispenseResponse> getDispenseHistoryByPrescription(
                         UUID prescriptionId) {
 
+                PrescriptionEntity prescription = prescriptionRepository
+                                .findById(prescriptionId)
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                "Prescription not found"));
+
+                UserEntity me = guard.me();
+
+                switch (me.getRole()) {
+                        case PATIENT -> {
+                                if (!prescription.getPatient().getId().equals(me.getId()))
+                                        deny();
+                        }
+                        case DOCTOR -> {
+                                if (!prescription.getDoctor().getId().equals(me.getId()))
+                                        deny();
+                        }
+                        case PHARMACIST, ADMIN -> {
+                        }
+                        default -> deny();
+                }
                 List<DispenseEntity> history = dispenseRepository
                                 .findByPrescriptionIdOrderByDispensedAtDesc(prescriptionId);
 
@@ -191,4 +227,7 @@ public class PharmacyServiceImpl implements PharmacyService {
                                 .build();
         }
 
+        private void deny() {
+                throw new AccessDeniedException("Not allowed");
+        }
 }

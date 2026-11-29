@@ -23,6 +23,10 @@ import com.vamshi.HospitalManagementSystem.prescription.repositories.Prescriptio
 import com.vamshi.HospitalManagementSystem.user.entities.UserEntity;
 import com.vamshi.HospitalManagementSystem.inventory.repositories.InventoryRepository;
 import com.vamshi.HospitalManagementSystem.inventory.entities.MedicineEntity;
+import com.vamshi.HospitalManagementSystem.common.utils.AccessGuard;
+import org.springframework.security.access.AccessDeniedException;
+import com.vamshi.HospitalManagementSystem.common.enums.Role;
+import com.vamshi.HospitalManagementSystem.prescription.dtos.enums.DispensingStatus;
 
 import lombok.RequiredArgsConstructor;
 
@@ -40,7 +44,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
 
         private final PdfGeneratorService pdfGeneratorService;
 
-        // private final UserRepository userRepository;
+        private final AccessGuard guard;
 
         private final AuthUtil authUtil;
 
@@ -100,14 +104,20 @@ public class PrescriptionServiceImpl implements PrescriptionService {
 
         @Override
         public PrescriptionResponse getPrescriptionByPrescriptionId(UUID id) {
-                PrescriptionEntity prescription = prescriptionRepository.findById(id)
-                                .orElseThrow(() -> new ResourceNotFoundException("No Prescription with that id"));
+                PrescriptionEntity prescription = loadAuthorized(id);
 
                 return mapToResponse(prescription);
         }
 
         @Override
         public List<PrescriptionResponse> getPrescriptionsByDoctor(UUID doctorId) {
+
+                UserEntity me = guard.me();
+
+                if (me.getRole() == Role.DOCTOR && !doctorId.equals(me.getId())) {
+                        deny();
+                }
+
                 List<PrescriptionEntity> prescriptions = prescriptionRepository.findByDoctorId(doctorId);
 
                 return prescriptions.stream()
@@ -117,6 +127,8 @@ public class PrescriptionServiceImpl implements PrescriptionService {
 
         @Override
         public List<PrescriptionResponse> getPrescriptionsByPatient(UUID patientId) {
+                guard.requireSelfIfPatient(patientId);
+                guard.requireDoctorHasPatient(patientId);
                 List<PrescriptionEntity> prescriptions = prescriptionRepository.findByPatientId(patientId);
 
                 return prescriptions.stream()
@@ -200,10 +212,16 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                         UUID prescriptionId,
                         UpdatePrescriptionRequest request) {
 
-                PrescriptionEntity prescription = prescriptionRepository
-                                .findById(prescriptionId)
-                                .orElseThrow(() -> new ResourceNotFoundException(
-                                                "Prescription not found"));
+                PrescriptionEntity prescription = loadAuthorized(prescriptionId);
+
+                if (guard.me().getRole() != Role.DOCTOR) {
+                        deny();
+                }
+
+                if (prescription.getDispensingStatus() == DispensingStatus.COMPLETED) {
+                        throw new IllegalStateException(
+                                        "Prescription already dispensed and cannot be edited");
+                }
 
                 if (request.getNotes() != null) {
                         prescription.setNotes(request.getNotes());
@@ -265,14 +283,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         @Transactional(readOnly = true)
         public byte[] downloadPrescriptionPdf(UUID id) {
 
-                PrescriptionEntity prescription = prescriptionRepository
-                                .findById(id)
-                                .orElseThrow(() -> new ResourceNotFoundException(
-                                                "Prescription not found"));
-
-                System.out.println(
-                                "ITEMS SIZE = " + prescription.getItems().size());
-
+                PrescriptionEntity prescription = loadAuthorized(id);
                 return pdfGeneratorService.generatePrescriptionPdf(prescription);
         }
 
@@ -284,6 +295,30 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                 return prescriptions.stream()
                                 .map(this::mapToResponse)
                                 .toList();
+        }
+
+        private PrescriptionEntity loadAuthorized(UUID id) {
+                PrescriptionEntity p = prescriptionRepository.findById(id)
+                                .orElseThrow(() -> new ResourceNotFoundException("Prescription not found"));
+                UserEntity me = guard.me();
+                switch (me.getRole()) {
+                        case PATIENT -> {
+                                if (!p.getPatient().getId().equals(me.getId()))
+                                        deny();
+                        }
+                        case DOCTOR -> {
+                                if (!p.getDoctor().getId().equals(me.getId()))
+                                        deny();
+                        }
+                        case PHARMACIST, ADMIN -> {
+                        }
+                        default -> deny();
+                }
+                return p;
+        }
+
+        private void deny() {
+                throw new AccessDeniedException("Not allowed");
         }
 
 }

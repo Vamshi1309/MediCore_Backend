@@ -17,6 +17,8 @@ import com.vamshi.HospitalManagementSystem.labreport.dtos.LabReportResponse;
 import com.vamshi.HospitalManagementSystem.labreport.entities.LabReportEntity;
 import com.vamshi.HospitalManagementSystem.labreport.repositories.LabReportRepository;
 import com.vamshi.HospitalManagementSystem.user.entities.UserEntity;
+import com.vamshi.HospitalManagementSystem.common.utils.AccessGuard;
+import org.springframework.security.access.AccessDeniedException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -27,6 +29,7 @@ public class LabReportServiceImpl implements LabReportService {
         private final LabReportRepository labReportRepository;
         private final AppointmentRepository appointmentRepository;
         private final S3Service s3Service;
+        private final AccessGuard guard;
         private final AuthUtil authUtil;
 
         @Override
@@ -61,12 +64,29 @@ public class LabReportServiceImpl implements LabReportService {
         public LabReportResponse getLabReportById(UUID id) {
                 LabReportEntity labReport = labReportRepository.findById(id)
                                 .orElseThrow(() -> new ResourceNotFoundException("Lab Report Not Found"));
+                UserEntity me = guard.me();
 
+                switch (me.getRole()) {
+                        case PATIENT -> {
+                                if (!labReport.getPatient().getId().equals(me.getId()))
+                                        deny();
+                        }
+                        case DOCTOR -> guard.requireDoctorHasPatient(labReport.getPatient().getId());
+                        case RADIOLOGIST -> {
+                                if (!labReport.getRadiologist().getId().equals(me.getId()))
+                                        deny();
+                        }
+                        case ADMIN -> {
+                        }
+                        default -> deny();
+                }
                 return mapToResponse(labReport);
         }
 
         @Override
         public List<LabReportResponse> getLabReportByPatientId(UUID patientId) {
+                guard.requireSelfIfPatient(patientId);
+                guard.requireDoctorHasPatient(patientId);
                 List<LabReportEntity> labReports = labReportRepository.findByPatientId(patientId);
 
                 return labReports
@@ -77,6 +97,25 @@ public class LabReportServiceImpl implements LabReportService {
 
         @Override
         public List<LabReportResponse> getLabReportByAppointmentId(UUID appointmentId) {
+                AppointmentEntity appointment = appointmentRepository.findById(appointmentId)
+                                .orElseThrow(() -> new ResourceNotFoundException("Appointment not found"));
+
+                UserEntity me = guard.me();
+
+                switch (me.getRole()) {
+                        case PATIENT -> {
+                                if (!appointment.getPatient().getId().equals(me.getId()))
+                                        deny();
+                        }
+                        case DOCTOR -> {
+                                if (!appointment.getDoctor().getId().equals(me.getId()))
+                                        deny();
+                        }
+                        case RADIOLOGIST, ADMIN -> {
+                        }
+                        default -> deny();
+                }
+
                 List<LabReportEntity> labReports = labReportRepository.findByAppointmentId(appointmentId);
 
                 return labReports
@@ -118,6 +157,27 @@ public class LabReportServiceImpl implements LabReportService {
                                 .orElseThrow(() -> new ResourceNotFoundException(
                                                 "Lab report not found"));
 
+                UserEntity me = guard.me();
+
+                switch (me.getRole()) {
+                        case PATIENT -> {
+                                if (!report.getPatient().getId().equals(me.getId()))
+                                        deny();
+                        }
+                        case DOCTOR -> guard.requireDoctorHasPatient(report.getPatient().getId());
+                        case RADIOLOGIST -> {
+                                if (!report.getRadiologist().getId().equals(me.getId()))
+                                        deny();
+                        }
+                        case ADMIN -> {
+                        }
+                        default -> deny();
+                }
+
                 return s3Service.generateDownloadUrl(report.getReportUrl());
+        }
+
+        private void deny() {
+                throw new AccessDeniedException("Not allowed");
         }
 }

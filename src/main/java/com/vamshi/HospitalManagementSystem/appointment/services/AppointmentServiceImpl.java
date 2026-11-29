@@ -20,6 +20,8 @@ import com.vamshi.HospitalManagementSystem.exceptions.ResourceNotFoundException;
 import com.vamshi.HospitalManagementSystem.exceptions.UnauthorizedRoleException;
 import com.vamshi.HospitalManagementSystem.user.entities.UserEntity;
 import com.vamshi.HospitalManagementSystem.user.repositories.UserRepository;
+import com.vamshi.HospitalManagementSystem.common.utils.AccessGuard;
+import org.springframework.security.access.AccessDeniedException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -35,10 +37,11 @@ public class AppointmentServiceImpl implements AppointmentService {
 
         private final AuthUtil authUtil;
 
+        private final AccessGuard guard;
+
         @Override
         public AppointmentResponse createAppointment(CreateAppointmentRequest request) {
 
-             
                 UserEntity createdBy = authUtil.getLoggedInUser();
                 Optional<UserEntity> patientOptional = userRepository.findById(request.getPatientId());
                 if (patientOptional.isEmpty()) {
@@ -91,7 +94,12 @@ public class AppointmentServiceImpl implements AppointmentService {
 
         @Override
         public List<AppointmentResponse> getAppointmentsByPatient(UUID patientId) {
-                return appointmentRepository.findByPatientId(patientId).stream()
+
+                guard.requireSelfIfPatient(patientId);
+                guard.requireDoctorHasPatient(patientId);
+
+                return appointmentRepository.findByPatientId(patientId)
+                                .stream()
                                 .map(this::mapToResponse)
                                 .toList();
         }
@@ -109,6 +117,14 @@ public class AppointmentServiceImpl implements AppointmentService {
                 AppointmentEntity appointment = appointmentRepository.findById(appointmentId)
                                 .orElseThrow(() -> new ResourceNotFoundException(
                                                 "Appointment not found"));
+
+                UserEntity me = guard.me();
+
+                if (me.getRole() == Role.DOCTOR
+                                && !appointment.getDoctor().getId().equals(me.getId())) {
+                        deny();
+                }
+
                 appointment.setStatus(
                                 request.getStatus());
 
@@ -122,14 +138,30 @@ public class AppointmentServiceImpl implements AppointmentService {
 
         @Override
         public AppointmentResponse getAppointmentById(UUID id) {
-                AppointmentEntity appointment = appointmentRepository
-                                .findById(id)
-                                .orElseThrow(
-                                                () -> new ResourceNotFoundException(
-                                                                "Appointment not found"));
 
-                return mapToResponse(
-                                appointment);
+                AppointmentEntity appointment = appointmentRepository.findById(id)
+                                .orElseThrow(() -> new ResourceNotFoundException("Appointment not found"));
+
+                UserEntity me = guard.me();
+
+                switch (me.getRole()) {
+                        case PATIENT -> {
+                                if (!appointment.getPatient().getId().equals(me.getId())) {
+                                        deny();
+                                }
+                        }
+                        case DOCTOR -> {
+                                if (!appointment.getDoctor().getId().equals(me.getId())) {
+                                        deny();
+                                }
+                        }
+                        case RECEPTIONIST, ADMIN, RADIOLOGIST -> {
+                                // Allowed
+                        }
+                        default -> deny();
+                }
+
+                return mapToResponse(appointment);
         }
 
         private AppointmentResponse mapToResponse(
@@ -165,6 +197,10 @@ public class AppointmentServiceImpl implements AppointmentService {
                                 .createdAt(
                                                 appointment.getCreatedAt())
                                 .build();
+        }
+
+        private void deny() {
+                throw new AccessDeniedException("Not allowed");
         }
 
 }

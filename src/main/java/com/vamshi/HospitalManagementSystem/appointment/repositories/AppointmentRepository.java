@@ -22,4 +22,6 @@ public interface AppointmentRepository extends JpaRepository<AppointmentEntity, 
     List<AppointmentEntity> findByPatientIdAndDoctorId(UUID patientId, UUID doctorId);
 
     long countByScheduledAtBetween(LocalDateTime start, LocalDateTime end);
+
+    boolean existsByPatientIdAndDoctorId(UUID patientId, UUID doctorId);
 }
