@@ -26,7 +26,7 @@ import lombok.RequiredArgsConstructor;
 public class PharmacyController {
         private final PharmacyService pharmacyService;
 
-        @PostMapping("/dispence")
+        @PostMapping("/dispense")
         public ResponseEntity<ApiResponse<DispenseResponse>> dispenseMedicine(
                         @Valid @RequestBody DispenseMedicineRequest request) {
                 DispenseResponse response = pharmacyService
