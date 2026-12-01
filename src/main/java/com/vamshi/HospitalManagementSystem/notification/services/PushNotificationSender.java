@@ -58,7 +58,12 @@ public class PushNotificationSender {
     /** Never throws: push delivery is best effort. */
     public void send(PushNotificationEvent event) {
         FirebaseMessaging messaging = firebaseMessaging.getIfAvailable();
-        if (messaging == null || event.recipientUserIds().isEmpty()) {
+        if (messaging == null) {
+            log.warn("Push skipped ({}): Firebase is not configured", event.type().wireName());
+            return;
+        }
+        if (event.recipientUserIds().isEmpty()) {
+            log.debug("Push skipped ({}): no recipients", event.type().wireName());
             return;
         }
 
@@ -69,6 +74,8 @@ public class PushNotificationSender {
                     .distinct()
                     .toList();
             if (fids.isEmpty()) {
+                log.info("Push skipped ({}): no registered devices for {} recipient(s)",
+                        event.type().wireName(), event.recipientUserIds().size());
                 return;
             }
 
@@ -91,6 +98,8 @@ public class PushNotificationSender {
             throws FirebaseMessagingException {
 
         BatchResponse batch = messaging.sendEachForMulticast(buildMessage(event, fids));
+        log.info("Push sent ({}): {} success, {} failure of {} device(s)",
+                event.type().wireName(), batch.getSuccessCount(), batch.getFailureCount(), fids.size());
 
         List<String> stale = new ArrayList<>();
         if (batch.getFailureCount() == 0) {
