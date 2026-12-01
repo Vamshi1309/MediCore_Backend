@@ -18,6 +18,9 @@ import com.vamshi.HospitalManagementSystem.doctor.entities.DoctorProfileEntity;
 import com.vamshi.HospitalManagementSystem.doctor.repositories.DoctorProfileRepository;
 import com.vamshi.HospitalManagementSystem.exceptions.ResourceNotFoundException;
 import com.vamshi.HospitalManagementSystem.exceptions.UnauthorizedRoleException;
+import com.vamshi.HospitalManagementSystem.notification.NotificationText;
+import com.vamshi.HospitalManagementSystem.notification.NotificationType;
+import com.vamshi.HospitalManagementSystem.notification.services.NotificationPublisher;
 import com.vamshi.HospitalManagementSystem.user.entities.UserEntity;
 import com.vamshi.HospitalManagementSystem.user.repositories.UserRepository;
 import com.vamshi.HospitalManagementSystem.common.utils.AccessGuard;
@@ -38,6 +41,8 @@ public class AppointmentServiceImpl implements AppointmentService {
         private final AuthUtil authUtil;
 
         private final AccessGuard guard;
+
+        private final NotificationPublisher notificationPublisher;
 
         @Override
         public AppointmentResponse createAppointment(CreateAppointmentRequest request) {
@@ -78,6 +83,17 @@ public class AppointmentServiceImpl implements AppointmentService {
                                 .build();
 
                 AppointmentEntity saved = appointmentRepository.save(appointment);
+
+                String when = NotificationText.onWhen(saved.getScheduledAt());
+                notificationPublisher.notify(createdBy, List.of(doctor.getId()),
+                                NotificationType.APPOINTMENT, saved.getId(),
+                                "New appointment request",
+                                "You have a new appointment request" + when + ".");
+                // Only reaches the patient when someone else (e.g. a receptionist) booked it.
+                notificationPublisher.notify(createdBy, List.of(patient.getId()),
+                                NotificationType.APPOINTMENT, saved.getId(),
+                                "Appointment booked",
+                                "Your appointment with Dr. " + doctor.getName() + when + " has been booked.");
 
                 return mapToResponse(saved);
 
@@ -132,8 +148,50 @@ public class AppointmentServiceImpl implements AppointmentService {
                                 .save(
                                                 appointment);
 
+                notifyStatusChange(me, saved);
+
                 return mapToResponse(
                                 saved);
+        }
+
+        private void notifyStatusChange(UserEntity actor, AppointmentEntity appointment) {
+                String when = NotificationText.onWhen(appointment.getScheduledAt());
+                String withDoctor = " with Dr. " + appointment.getDoctor().getName();
+
+                String title;
+                String body;
+                switch (appointment.getStatus()) {
+                        case CONFIRMED -> {
+                                title = "Appointment confirmed";
+                                body = "Your appointment" + withDoctor + when + " is confirmed.";
+                        }
+                        case CANCELLED -> {
+                                title = "Appointment cancelled";
+                                body = "Your appointment" + withDoctor + when + " has been cancelled.";
+                        }
+                        case COMPLETED -> {
+                                title = "Appointment completed";
+                                body = "Your appointment" + withDoctor + when + " is marked as completed.";
+                        }
+                        case NO_SHOW -> {
+                                title = "Appointment missed";
+                                body = "Your appointment" + withDoctor + when + " was marked as missed.";
+                        }
+                        default -> {
+                                title = "Appointment updated";
+                                body = "Your appointment" + withDoctor + when + " has been updated.";
+                        }
+                }
+
+                notificationPublisher.notify(actor, List.of(appointment.getPatient().getId()),
+                                NotificationType.APPOINTMENT, appointment.getId(), title, body);
+
+                // Doctor hears about changes made by someone else (e.g. the receptionist).
+                notificationPublisher.notify(actor, List.of(appointment.getDoctor().getId()),
+                                NotificationType.APPOINTMENT, appointment.getId(),
+                                title,
+                                "An appointment" + when + " is now "
+                                                + appointment.getStatus().name().toLowerCase().replace('_', ' ') + ".");
         }
 
         @Override

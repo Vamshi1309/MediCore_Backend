@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,6 +17,9 @@ import com.vamshi.HospitalManagementSystem.inventory.dtos.MedicineResponse;
 import com.vamshi.HospitalManagementSystem.inventory.dtos.UpdateMedicineRequest;
 import com.vamshi.HospitalManagementSystem.inventory.entities.MedicineEntity;
 import com.vamshi.HospitalManagementSystem.inventory.repositories.InventoryRepository;
+import com.vamshi.HospitalManagementSystem.common.enums.Role;
+import com.vamshi.HospitalManagementSystem.notification.NotificationType;
+import com.vamshi.HospitalManagementSystem.notification.services.NotificationPublisher;
 import com.vamshi.HospitalManagementSystem.user.entities.UserEntity;
 
 import lombok.RequiredArgsConstructor;
@@ -26,6 +30,10 @@ public class InventoryServiceImpl implements InventoryService {
 
     private final InventoryRepository inventoryRepository;
     private final AuthUtil authUtil;
+    private final NotificationPublisher notificationPublisher;
+
+    @Value("${notifications.low-stock-threshold:10}")
+    private int lowStockThreshold;
 
     @Override
     public MedicineResponse addMedicine(AddMedicineRequest request) {
@@ -147,10 +155,21 @@ public class InventoryServiceImpl implements InventoryService {
                     "Insufficient stock");
         }
 
+        int before = medicine.getQuantity();
         medicine.setQuantity(
                 medicine.getQuantity() - quantity);
 
         inventoryRepository.save(medicine);
+
+        // Alert pharmacists once, when stock first drops below the threshold.
+        if (before >= lowStockThreshold && medicine.getQuantity() < lowStockThreshold) {
+            notificationPublisher.notify(null,
+                    notificationPublisher.activeUserIdsWithRole(Role.PHARMACIST),
+                    NotificationType.INVENTORY, medicine.getId(),
+                    "Low stock",
+                    medicine.getMedicineName() + " is running low (" + medicine.getQuantity()
+                            + (medicine.getUnit() != null ? " " + medicine.getUnit() : "") + " left).");
+        }
 
         return mapToResponse(medicine);
     }

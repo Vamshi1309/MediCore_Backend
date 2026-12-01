@@ -28,6 +28,9 @@ import com.vamshi.HospitalManagementSystem.common.utils.AccessGuard;
 import com.vamshi.HospitalManagementSystem.common.enums.Role;
 import org.springframework.security.access.AccessDeniedException;
 
+import com.vamshi.HospitalManagementSystem.notification.NotificationType;
+import com.vamshi.HospitalManagementSystem.notification.services.NotificationPublisher;
+
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -40,6 +43,7 @@ public class PharmacyServiceImpl implements PharmacyService {
         private final PrescriptionRepository prescriptionRepository;
         private final AuthUtil authUtil;
         private final AccessGuard guard;
+        private final NotificationPublisher notificationPublisher;
 
         @Override
         @Transactional
@@ -91,6 +95,11 @@ public class PharmacyServiceImpl implements PharmacyService {
                 prescription.setDispensingStatus(
                                 DispensingStatus.COMPLETED);
                 prescriptionRepository.save(prescription);
+
+                notificationPublisher.notify(pharmacist, List.of(prescription.getPatient().getId()),
+                                NotificationType.PRESCRIPTION, prescription.getId(),
+                                "Medicines dispensed",
+                                "Your prescribed medicines have been dispensed.");
 
                 List<DispenseItemResponse> itemResponses = savedList
                                 .stream()

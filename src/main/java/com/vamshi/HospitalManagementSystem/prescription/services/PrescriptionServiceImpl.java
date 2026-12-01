@@ -28,6 +28,9 @@ import org.springframework.security.access.AccessDeniedException;
 import com.vamshi.HospitalManagementSystem.common.enums.Role;
 import com.vamshi.HospitalManagementSystem.prescription.dtos.enums.DispensingStatus;
 
+import com.vamshi.HospitalManagementSystem.notification.NotificationType;
+import com.vamshi.HospitalManagementSystem.notification.services.NotificationPublisher;
+
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -47,6 +50,8 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         private final AccessGuard guard;
 
         private final AuthUtil authUtil;
+
+        private final NotificationPublisher notificationPublisher;
 
         @Override
         public PrescriptionResponse createPrescription(CreatePrescriptionRequest request) {
@@ -98,6 +103,16 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                 prescription.setItems(items);
 
                 PrescriptionEntity savedPrescription = prescriptionRepository.save(prescription);
+
+                notificationPublisher.notify(doctor, List.of(savedPrescription.getPatient().getId()),
+                                NotificationType.PRESCRIPTION, savedPrescription.getId(),
+                                "New prescription",
+                                "Dr. " + doctor.getName() + " has issued you a new prescription.");
+                notificationPublisher.notify(doctor,
+                                notificationPublisher.activeUserIdsWithRole(Role.PHARMACIST),
+                                NotificationType.PRESCRIPTION, savedPrescription.getId(),
+                                "New prescription to dispense",
+                                "A new prescription is waiting to be dispensed.");
 
                 return mapToResponse(savedPrescription);
         }
@@ -263,6 +278,11 @@ public class PrescriptionServiceImpl implements PrescriptionService {
 
                 PrescriptionEntity saved = prescriptionRepository
                                 .save(prescription);
+
+                notificationPublisher.notify(guard.me(), List.of(saved.getPatient().getId()),
+                                NotificationType.PRESCRIPTION, saved.getId(),
+                                "Prescription updated",
+                                "Dr. " + saved.getDoctor().getName() + " has updated your prescription.");
 
                 return mapToResponse(saved);
         }

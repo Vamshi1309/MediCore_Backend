@@ -20,6 +20,9 @@ import com.vamshi.HospitalManagementSystem.user.entities.UserEntity;
 import com.vamshi.HospitalManagementSystem.common.utils.AccessGuard;
 import org.springframework.security.access.AccessDeniedException;
 
+import com.vamshi.HospitalManagementSystem.notification.NotificationType;
+import com.vamshi.HospitalManagementSystem.notification.services.NotificationPublisher;
+
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -31,6 +34,7 @@ public class LabReportServiceImpl implements LabReportService {
         private final S3Service s3Service;
         private final AccessGuard guard;
         private final AuthUtil authUtil;
+        private final NotificationPublisher notificationPublisher;
 
         @Override
         public LabReportResponse createLabReport(CreateLabReportRequest request, MultipartFile file) {
@@ -56,6 +60,17 @@ public class LabReportServiceImpl implements LabReportService {
                                 .build();
 
                 LabReportEntity savedReport = labReportRepository.save(labReport);
+
+                NotificationType type = NotificationType.forReport(savedReport.getReportType());
+                String reportKind = type == NotificationType.RADIOLOGY_REPORT ? "radiology report" : "lab report";
+                notificationPublisher.notify(radiologist, List.of(savedReport.getPatient().getId()),
+                                type, savedReport.getId(),
+                                "Report ready",
+                                "Your " + reportKind + " is now available.");
+                notificationPublisher.notify(radiologist, List.of(appointment.getDoctor().getId()),
+                                type, savedReport.getId(),
+                                "New report uploaded",
+                                "A " + reportKind + " was uploaded for one of your patients.");
 
                 return mapToResponse(savedReport);
         }

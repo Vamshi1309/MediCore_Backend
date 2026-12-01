@@ -55,6 +55,12 @@ public class SecurityConfig {
                                                                 "/api/auth/change-password")
                                                 .authenticated()
 
+                                                // Push notification device registration (any logged-in role)
+                                                .requestMatchers(
+                                                                "/api/devices",
+                                                                "/api/devices/**")
+                                                .authenticated()
+
                                                 .requestMatchers(
                                                                 "/swagger-ui/**",
                                                                 "/swagger-ui.html",

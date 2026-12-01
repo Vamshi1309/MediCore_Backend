@@ -19,6 +19,7 @@ import com.vamshi.HospitalManagementSystem.doctor.entities.DoctorProfileEntity;
 import com.vamshi.HospitalManagementSystem.doctor.repositories.DoctorProfileRepository;
 import com.vamshi.HospitalManagementSystem.exceptions.ResourceAlreadyExistsException;
 import com.vamshi.HospitalManagementSystem.exceptions.ResourceNotFoundException;
+import com.vamshi.HospitalManagementSystem.notification.repositories.DeviceRegistrationRepository;
 import com.vamshi.HospitalManagementSystem.pharmacist.entities.PharmacistProfileEntity;
 import com.vamshi.HospitalManagementSystem.pharmacist.repositories.PharmacistProfileRepository;
 import com.vamshi.HospitalManagementSystem.radiologist.entities.RadiologistEntity;
@@ -48,6 +49,7 @@ public class AdminServiceImpl implements AdminService {
     private final ReceptionistProfileRepository receptionistProfileRepository;
     private final PharmacistProfileRepository pharmacistProfileRepository;
     private final RadiologistProfileRepository radiologistProfileRepository;
+    private final DeviceRegistrationRepository deviceRegistrationRepository;
 
     // ── Create Staff ─────────────────────────────────────
     @Override
@@ -124,6 +126,10 @@ public class AdminServiceImpl implements AdminService {
         }
 
         staff.setIsActive(request.getIsActive());
+        if (Boolean.FALSE.equals(request.getIsActive())) {
+            // A deactivated user must stop receiving push notifications.
+            deviceRegistrationRepository.deleteAllByUserId(staff.getId());
+        }
         return mapToStaffResponse(userRepository.save(staff));
     }
 
