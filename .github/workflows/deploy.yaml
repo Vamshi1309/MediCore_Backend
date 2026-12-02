@@ -51,6 +51,8 @@ jobs:
         run: |
           set -euo pipefail
 
+          COMPOSE_B64=$(base64 -w0 docker-compose.prod.yaml)
+
           COMMANDS=$(jq -n \
             --arg region "$AWS_REGION" \
             --arg registry "$ECR_REGISTRY" \
