@@ -56,13 +56,15 @@ jobs:
             --arg registry "$ECR_REGISTRY" \
             --arg directory "/opt/medicore" \
             --arg image_tag "$GITHUB_SHA" \
+            --arg compose "$COMPOSE_B64" \
             '[
               "set -e",
               ("aws ecr get-login-password --region " + $region + " | docker login --username AWS --password-stdin " + $registry),
               ("cd " + $directory),
+              ("echo " + $compose + " | base64 -d > docker-compose.prod.yaml"),
               ("export IMAGE_TAG=" + $image_tag),
-              "docker compose pull",
-              "docker compose up -d --remove-orphans",
+              "docker compose -f docker-compose.prod.yaml pull",
+              "docker compose -f docker-compose.prod.yaml up -d --remove-orphans",
               "docker image prune -f"
             ]')
 

@@ -1,64 +1,38 @@
 services:
   backend:
-    image: 015312415641.dkr.ecr.ap-south-2.amazonaws.com/medicore-backend:latest
-    container_name: hosptial-backend
-
+    build: .
+    container_name: hospital-backend
     ports:
       - "8081:8080"
-
     env_file:
       - .env
-
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/medicore
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
     depends_on:
       - postgres
       - redis
-      - localstack
-
-    restart: unless-stopped
 
   postgres:
     image: postgres:17
     container_name: hospital-postgres
-
     environment:
-      POSTGRES_DB: ${DB_NAME}
-      POSTGRES_USER: ${DB_USERNAME}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-
+      POSTGRES_DB: medicore
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
     ports:
       - "5442:5432"
-
     volumes:
       - postgres_data:/var/lib/postgresql/data
-
-    restart: unless-stopped
 
   redis:
     image: redis:7-alpine
     container_name: hospital-redis
-
     ports:
       - "6389:6379"
 
-    restart: unless-stopped
-
-  localstack:
-    image: localstack/localstack:3.8.1
-    container_name: hospital-localstack
-
-    ports:
-      - "4566:4566"
-
-    environment:
-      - SERVICES=s3
-      - DEBUG=0
-
-    volumes:
-      - localstack_data:/var/lib/localstack
-      - /var/run/docker.sock:/var/run/docker.sock
-
-    restart: unless-stopped
-
 volumes:
   postgres_data:
-  localstack_data:
