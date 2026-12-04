@@ -162,11 +162,7 @@ public class PharmacyServiceImpl implements PharmacyService {
                 List<DispenseEntity> history = dispenseRepository
                                 .findByDispensedByIdOrderByDispensedAtDesc(pharmacistId);
 
-                if (history.isEmpty()) {
-                        throw new ResourceNotFoundException(
-                                        "No dispense history found for this pharmacist");
-                }
-
+                // No dispenses yet is a normal state, not an error: return an empty list.
                 return history.stream()
                                 .map(this::mapToResponse)
                                 .toList();
@@ -200,11 +196,7 @@ public class PharmacyServiceImpl implements PharmacyService {
                 List<DispenseEntity> history = dispenseRepository
                                 .findByPrescriptionIdOrderByDispensedAtDesc(prescriptionId);
 
-                if (history.isEmpty()) {
-                        throw new ResourceNotFoundException(
-                                        "No dispense history found for this prescription");
-                }
-
+                // Not dispensed yet is a normal state, not an error: return an empty list.
                 return history.stream()
                                 .map(this::mapToResponse)
                                 .toList();
