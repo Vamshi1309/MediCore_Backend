@@ -25,6 +25,9 @@ import lombok.Setter;
 @Builder
 public class MedicineEntity {
 
+    @Version 
+    private Long version;
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
