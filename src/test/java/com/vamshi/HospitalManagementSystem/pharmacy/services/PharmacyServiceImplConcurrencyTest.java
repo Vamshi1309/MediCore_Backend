@@ -1,4 +1,4 @@
-package com.vamshi.HospitalManagementSystem.pharmacy;
+package com.vamshi.HospitalManagementSystem.pharmacy.services;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -41,7 +41,6 @@ import com.vamshi.HospitalManagementSystem.pharmacy.dtos.DispenseItemRequest;
 import com.vamshi.HospitalManagementSystem.pharmacy.dtos.DispenseMedicineRequest;
 import com.vamshi.HospitalManagementSystem.pharmacy.dtos.DispenseResponse;
 import com.vamshi.HospitalManagementSystem.pharmacy.repositories.DispenseRepository;
-import com.vamshi.HospitalManagementSystem.pharmacy.services.PharmacyService;
 import com.vamshi.HospitalManagementSystem.prescription.entities.PrescriptionEntity;
 import com.vamshi.HospitalManagementSystem.prescription.repositories.PrescriptionRepository;
 import com.vamshi.HospitalManagementSystem.user.entities.UserEntity;
