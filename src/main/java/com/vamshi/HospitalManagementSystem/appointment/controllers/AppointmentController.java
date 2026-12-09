@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.vamshi.HospitalManagementSystem.appointment.dtos.AppointmentResponse;
@@ -18,6 +19,7 @@ import com.vamshi.HospitalManagementSystem.appointment.dtos.CreateAppointmentReq
 import com.vamshi.HospitalManagementSystem.appointment.dtos.UpdateAppointmentStatusRequest;
 import com.vamshi.HospitalManagementSystem.appointment.services.AppointmentService;
 import com.vamshi.HospitalManagementSystem.common.ApiResponse;
+import com.vamshi.HospitalManagementSystem.common.PageResponse;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -40,9 +42,9 @@ public class AppointmentController {
     }
 
     @GetMapping()
-    public ResponseEntity<ApiResponse<List<AppointmentResponse>>> getAppointments() {
+    public ResponseEntity<ApiResponse<PageResponse<AppointmentResponse>>> getAppointments(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
 
-        List<AppointmentResponse> response = appointmentService.getAllAppointments();
+        PageResponse<AppointmentResponse> response = appointmentService.getAllAppointments(page,size);
 
         return ResponseEntity.ok(ApiResponse.success("Appointments Fetched Successfully", response));
     }

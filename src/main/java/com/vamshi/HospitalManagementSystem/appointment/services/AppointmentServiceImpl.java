@@ -11,6 +11,7 @@ import com.vamshi.HospitalManagementSystem.appointment.dtos.CreateAppointmentReq
 import com.vamshi.HospitalManagementSystem.appointment.dtos.UpdateAppointmentStatusRequest;
 import com.vamshi.HospitalManagementSystem.appointment.entities.AppointmentEntity;
 import com.vamshi.HospitalManagementSystem.appointment.repositories.AppointmentRepository;
+import com.vamshi.HospitalManagementSystem.common.PageResponse;
 import com.vamshi.HospitalManagementSystem.common.enums.AppointmentStatus;
 import com.vamshi.HospitalManagementSystem.common.enums.Role;
 import com.vamshi.HospitalManagementSystem.common.utils.AuthUtil;
@@ -24,6 +25,11 @@ import com.vamshi.HospitalManagementSystem.notification.services.NotificationPub
 import com.vamshi.HospitalManagementSystem.user.entities.UserEntity;
 import com.vamshi.HospitalManagementSystem.user.repositories.UserRepository;
 import com.vamshi.HospitalManagementSystem.common.utils.AccessGuard;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 
 import lombok.RequiredArgsConstructor;
@@ -43,6 +49,9 @@ public class AppointmentServiceImpl implements AppointmentService {
         private final AccessGuard guard;
 
         private final NotificationPublisher notificationPublisher;
+
+        private static final int DEFAULT_PAGE_SIZE = 20;
+        private static final int MAX_PAGE_SIZE = 50;
 
         @Override
         public AppointmentResponse createAppointment(CreateAppointmentRequest request) {
@@ -100,12 +109,22 @@ public class AppointmentServiceImpl implements AppointmentService {
         }
 
         @Override
-        public List<AppointmentResponse> getAllAppointments() {
-                return appointmentRepository
-                                .findAll()
-                                .stream()
-                                .map(this::mapToResponse)
-                                .toList();
+        public PageResponse<AppointmentResponse> getAllAppointments(int page, int size) {
+                if (page < 0)
+                        page = 0;
+                if (size < 1)
+                        size = DEFAULT_PAGE_SIZE;
+
+                if (size > MAX_PAGE_SIZE) {
+                        size = MAX_PAGE_SIZE;
+                }
+
+                Pageable pageable = PageRequest.of(page, size, Sort.by("scheduledAt").descending());
+
+                Page<AppointmentEntity> appointmentPage = appointmentRepository
+                                .findAll(pageable);
+
+                return PageResponse.from(appointmentPage.map(this::mapToResponse));
         }
 
         @Override
