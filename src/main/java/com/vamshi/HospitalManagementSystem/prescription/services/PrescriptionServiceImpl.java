@@ -60,6 +60,8 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                 AppointmentEntity appointment = appointmentRepository.findById(request.getAppointmentId())
                                 .orElseThrow(() -> new ResourceNotFoundException("No Appointment Found"));
 
+                guard.requireSelfIfDoctor(appointment.getDoctor().getId());
+
                 if (appointment.getStatus() != AppointmentStatus.CONFIRMED) {
                         throw new IllegalStateException("Appointment must be CONFIRMED before writing prescription");
                 }
