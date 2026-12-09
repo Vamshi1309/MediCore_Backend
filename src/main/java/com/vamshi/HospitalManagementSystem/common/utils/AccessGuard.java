@@ -32,6 +32,16 @@ public class AccessGuard {
         }
     }
 
+    /**
+     * Doctor may only touch their own id. Other roles pass through (checked separately).
+     */
+    public void requireSelfIfDoctor(UUID doctorId) {
+        UserEntity me = me();
+        if (me.getRole() == Role.DOCTOR && !me.getId().equals(doctorId)) {
+            throw new AccessDeniedException("You can only access your own records");
+        }
+    }
+
     /** Doctor may only see a patient they have an appointment with. */
     public void requireDoctorHasPatient(UUID patientId) {
         UserEntity me = me();

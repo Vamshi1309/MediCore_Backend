@@ -60,7 +60,7 @@ public class AppointmentController {
         List<AppointmentResponse> response = appointmentService.getAppointmentsByDoctor(doctorId);
 
         return ResponseEntity
-                .ok(ApiResponse.success("Appointments Fetched Successfully With Doctor Id" + doctorId, response));
+                .ok(ApiResponse.success("Appointments Fetched Successfully With Doctor Id " + doctorId, response));
     }
 
     @GetMapping("/{id}")

@@ -122,6 +122,9 @@ public class AppointmentServiceImpl implements AppointmentService {
 
         @Override
         public List<AppointmentResponse> getAppointmentsByDoctor(UUID doctorId) {
+
+                guard.requireSelfIfDoctor(doctorId);
+
                 return appointmentRepository.findByDoctorId(doctorId).stream()
                                 .map(this::mapToResponse)
                                 .toList();
