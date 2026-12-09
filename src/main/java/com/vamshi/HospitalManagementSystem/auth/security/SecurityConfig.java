@@ -124,8 +124,12 @@ public class SecurityConfig {
                                                                 "/api/lab-reports/**")
                                                 .hasAnyRole("RADIOLOGIST", "DOCTOR",
                                                                 "PATIENT", "ADMIN")
-                                                .requestMatchers("/api/inventory/**")
+                                                // Inventory: doctors only read (to pick medicines
+                                                // for prescriptions); changes are pharmacist/admin.
+                                                .requestMatchers(HttpMethod.GET, "/api/inventory/**")
                                                 .hasAnyRole("PHARMACIST", "ADMIN", "DOCTOR")
+                                                .requestMatchers("/api/inventory/**")
+                                                .hasAnyRole("PHARMACIST", "ADMIN")
                                                 .requestMatchers(HttpMethod.POST,
                                                                 "/api/pharmacy/dispense")
                                                 .hasRole("PHARMACIST")
@@ -136,6 +140,10 @@ public class SecurityConfig {
                                                 .requestMatchers("/api/pharmacist/**")
                                                 .hasRole("PHARMACIST")
 
+                                                // The full patient list is staff-only; patients
+                                                // use /api/patient/profile for their own data.
+                                                .requestMatchers(HttpMethod.GET, "/api/patient")
+                                                .hasAnyRole("ADMIN", "RECEPTIONIST")
                                                 .requestMatchers("/api/patient/**")
                                                 .hasAnyRole("PATIENT", "ADMIN", "RECEPTIONIST")
 

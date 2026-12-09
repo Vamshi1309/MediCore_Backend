@@ -3,6 +3,7 @@ package com.vamshi.HospitalManagementSystem.pharmacist.services;
 import org.springframework.stereotype.Service;
 
 import com.vamshi.HospitalManagementSystem.common.utils.AuthUtil;
+import com.vamshi.HospitalManagementSystem.common.utils.PhoneNumberGuard;
 import com.vamshi.HospitalManagementSystem.exceptions.ResourceNotFoundException;
 import com.vamshi.HospitalManagementSystem.pharmacist.dtos.PharmacistProfileResponse;
 import com.vamshi.HospitalManagementSystem.pharmacist.dtos.UpdatePharmacistProfileRequest;
@@ -20,6 +21,7 @@ public class PharmacistServiceImpl implements PharmacistService {
     private final PharmacistProfileRepository pharmacistRepository;
     private final UserRepository userRepository;
     private final AuthUtil authUtil;
+    private final PhoneNumberGuard phoneNumberGuard;
 
     @Override
     public PharmacistProfileResponse getMyProfile() {
@@ -55,8 +57,7 @@ public class PharmacistServiceImpl implements PharmacistService {
         if (request.getEmail() != null)
             user.setEmail(request.getEmail());
 
-        if (request.getPhoneNumber() != null)
-            user.setPhoneNumber(request.getPhoneNumber());
+        phoneNumberGuard.changePhone(user, request.getPhoneNumber());
 
         userRepository.save(user);
         

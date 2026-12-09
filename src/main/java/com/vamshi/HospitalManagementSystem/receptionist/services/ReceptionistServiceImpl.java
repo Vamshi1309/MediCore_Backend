@@ -4,6 +4,7 @@ package com.vamshi.HospitalManagementSystem.receptionist.services;
 import org.springframework.stereotype.Service;
 
 import com.vamshi.HospitalManagementSystem.common.utils.AuthUtil;
+import com.vamshi.HospitalManagementSystem.common.utils.PhoneNumberGuard;
 import com.vamshi.HospitalManagementSystem.exceptions.ResourceNotFoundException;
 import com.vamshi.HospitalManagementSystem.receptionist.dtos.ReceptionistProfileResponse;
 import com.vamshi.HospitalManagementSystem.receptionist.dtos.UpdateReceptionistProfileRequest;
@@ -20,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 public class ReceptionistServiceImpl implements ReceptionistService {
 
         private final AuthUtil authUtil;
+        private final PhoneNumberGuard phoneNumberGuard;
 
         private final ReceptionistProfileRepository receptionistRepository;
 
@@ -55,8 +57,7 @@ public class ReceptionistServiceImpl implements ReceptionistService {
                 if (request.getEmail() != null)
                         user.setEmail(request.getEmail());
 
-                if (request.getPhoneNumber() != null)
-                        user.setPhoneNumber(request.getPhoneNumber());
+                phoneNumberGuard.changePhone(user, request.getPhoneNumber());
 
                 userRepository.save(user);
 

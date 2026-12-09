@@ -1,7 +1,8 @@
 package com.vamshi.HospitalManagementSystem.radiologist.services;
 
 import org.springframework.stereotype.Service;
-	import com.vamshi.HospitalManagementSystem.common.utils.AuthUtil;import com.vamshi.HospitalManagementSystem.exceptions.ResourceNotFoundException;
+	import com.vamshi.HospitalManagementSystem.common.utils.AuthUtil;
+import com.vamshi.HospitalManagementSystem.common.utils.PhoneNumberGuard;import com.vamshi.HospitalManagementSystem.exceptions.ResourceNotFoundException;
 import com.vamshi.HospitalManagementSystem.radiologist.dtos.RadiologistProfileResponse;
 import com.vamshi.HospitalManagementSystem.radiologist.dtos.UpdateRadiologistProfileRequest;
 import com.vamshi.HospitalManagementSystem.radiologist.entities.RadiologistEntity;
@@ -20,6 +21,7 @@ public class RadiologistServiceImpl implements RadiologistService {
     private final UserRepository userRepository;
 
     private final AuthUtil authUtil;
+    private final PhoneNumberGuard phoneNumberGuard;
 
     @Override
     public RadiologistProfileResponse getMyProfile() {
@@ -42,9 +44,7 @@ public class RadiologistServiceImpl implements RadiologistService {
             user.setName(request.getName());
         }
 
-        if (request.getPhoneNumber() != null) {
-            user.setPhoneNumber(request.getPhoneNumber());
-        }
+        phoneNumberGuard.changePhone(user, request.getPhoneNumber());
 
         if (request.getCertification() != null) {
             radiologist.setCertification(request.getCertification());

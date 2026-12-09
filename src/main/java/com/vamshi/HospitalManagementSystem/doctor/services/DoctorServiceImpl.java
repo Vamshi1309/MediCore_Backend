@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.vamshi.HospitalManagementSystem.doctor.dtos.DoctorProfileResponse;
 import com.vamshi.HospitalManagementSystem.common.utils.AuthUtil;
+import com.vamshi.HospitalManagementSystem.common.utils.PhoneNumberGuard;
 import com.vamshi.HospitalManagementSystem.doctor.dtos.UpdateDoctorProfileRequest;
 import com.vamshi.HospitalManagementSystem.doctor.entities.DoctorProfileEntity;
 import com.vamshi.HospitalManagementSystem.doctor.repositories.DoctorProfileRepository;
@@ -31,6 +32,7 @@ public class DoctorServiceImpl implements DoctorService {
     // private final UserRepository userRepository;
 
     private final AuthUtil authUtil;
+    private final PhoneNumberGuard phoneNumberGuard;
 
     @Override
     public DoctorProfileResponse getMyProfile() {
@@ -72,9 +74,7 @@ public class DoctorServiceImpl implements DoctorService {
             user.setEmail(request.getEmail());
         }
 
-        if (request.getPhoneNumber() != null) {
-            user.setPhoneNumber(request.getPhoneNumber());
-        }
+        phoneNumberGuard.changePhone(user, request.getPhoneNumber());
 
         if (request.getAvailabilityJson() != null)
             doctor.setAvailabilityJson(request.getAvailabilityJson());

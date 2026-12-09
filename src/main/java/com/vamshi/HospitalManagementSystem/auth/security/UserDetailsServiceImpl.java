@@ -25,17 +25,8 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         public UserDetails loadUserByUsername(String username)
                         throws UsernameNotFoundException {
 
-                // Try phoneNumber (Patient login)
-                Optional<UserEntity> byPhone = userRepository
-                                .findByPhoneNumber(username);
-
-                if (byPhone.isPresent()) {
-                        return buildUserDetails(
-                                        byPhone.get(),
-                                        byPhone.get().getPhoneNumber());
-                }
-
-                // Try staffId (Staff login)
+                // Try staffId first (Staff login). Staff IDs (MC-...) can never be a valid
+                // phone number, so checking them first stops a patient phone from shadowing a staff account.
                 Optional<UserEntity> byStaffId = userRepository
                                 .findByStaffId(username);
 
@@ -43,6 +34,16 @@ public class UserDetailsServiceImpl implements UserDetailsService {
                         return buildUserDetails(
                                         byStaffId.get(),
                                         byStaffId.get().getStaffId());
+                }
+
+                // Then phoneNumber (Patient login)
+                Optional<UserEntity> byPhone = userRepository
+                                .findByPhoneNumber(username);
+
+                if (byPhone.isPresent()) {
+                        return buildUserDetails(
+                                        byPhone.get(),
+                                        byPhone.get().getPhoneNumber());
                 }
 
                 throw new UsernameNotFoundException(

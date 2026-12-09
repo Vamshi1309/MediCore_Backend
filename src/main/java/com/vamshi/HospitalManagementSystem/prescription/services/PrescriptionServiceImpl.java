@@ -298,6 +298,8 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                                                 "Prescription not found for appointment: "
                                                                 + appointmentId));
 
+                authorize(prescription);
+
                 return mapToResponse(prescription);
         }
 
@@ -322,6 +324,12 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         private PrescriptionEntity loadAuthorized(UUID id) {
                 PrescriptionEntity p = prescriptionRepository.findById(id)
                                 .orElseThrow(() -> new ResourceNotFoundException("Prescription not found"));
+                authorize(p);
+                return p;
+        }
+
+        /** Patient sees own, doctor sees the ones they wrote, pharmacist/admin see all. */
+        private void authorize(PrescriptionEntity p) {
                 UserEntity me = guard.me();
                 switch (me.getRole()) {
                         case PATIENT -> {
@@ -336,7 +344,6 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                         }
                         default -> deny();
                 }
-                return p;
         }
 
         private void deny() {

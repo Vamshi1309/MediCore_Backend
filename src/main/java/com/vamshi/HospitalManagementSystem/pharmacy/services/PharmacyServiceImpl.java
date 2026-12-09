@@ -134,6 +134,7 @@ public class PharmacyServiceImpl implements PharmacyService {
         public List<DispenseResponse> getDispenseHistoryByPatient(
                         UUID patientId) {
                 guard.requireSelfIfPatient(patientId);
+                guard.requireDoctorHasPatient(patientId);
                 List<DispenseEntity> history = dispenseRepository
                                 .findByPatientIdOrderByDispensedAtDesc(patientId);
 

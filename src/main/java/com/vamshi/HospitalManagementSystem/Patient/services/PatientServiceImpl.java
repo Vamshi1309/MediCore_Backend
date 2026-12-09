@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.vamshi.HospitalManagementSystem.common.enums.Role;
 import com.vamshi.HospitalManagementSystem.common.utils.AuthUtil;
+import com.vamshi.HospitalManagementSystem.common.utils.PhoneNumberGuard;
 import com.vamshi.HospitalManagementSystem.exceptions.ResourceNotFoundException;
 import com.vamshi.HospitalManagementSystem.patient.dtos.PatientProfileResponse;
 import com.vamshi.HospitalManagementSystem.patient.dtos.UpdatePatientProfileRequest;
@@ -25,6 +26,7 @@ public class PatientServiceImpl implements PatientService {
     private final PatientProfileRepository patientRepository;
     private final UserRepository userRepository;
     private final AuthUtil authUtil;
+    private final PhoneNumberGuard phoneNumberGuard;
 
     @Override
     public PatientProfileResponse getMyProfile() {
@@ -57,8 +59,7 @@ public class PatientServiceImpl implements PatientService {
         if (request.getEmail() != null)
             user.setEmail(request.getEmail());
 
-        if (request.getPhoneNumber() != null)
-            user.setPhoneNumber(request.getPhoneNumber());
+        phoneNumberGuard.changePhone(user, request.getPhoneNumber());
 
         if (request.getDateOfBirth() != null)
             patient.setDateOfBirth(request.getDateOfBirth());

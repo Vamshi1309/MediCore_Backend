@@ -26,11 +26,11 @@ public class AuthUtil {
                 System.out.println("UserName:-" + username);
                 System.out.println("================= Debug =====================");
 
-                // Try phoneNumber first (Patient)
+                // Try staffId first (Staff), then phoneNumber (Patient), same order as UserDetailsServiceImpl
                 return userRepository
-                                .findByPhoneNumber(username)
+                                .findByStaffId(username)
                                 .orElseGet(() -> userRepository
-                                                .findByStaffId(username)
+                                                .findByPhoneNumber(username)
                                                 .orElseThrow(() -> new ResourceNotFoundException(
                                                                 "User not found")));
         }
