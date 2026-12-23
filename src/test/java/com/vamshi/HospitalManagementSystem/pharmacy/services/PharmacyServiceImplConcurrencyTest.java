@@ -34,6 +34,7 @@ import com.vamshi.HospitalManagementSystem.appointment.entities.AppointmentEntit
 import com.vamshi.HospitalManagementSystem.appointment.repositories.AppointmentRepository;
 import com.vamshi.HospitalManagementSystem.common.enums.AppointmentStatus;
 import com.vamshi.HospitalManagementSystem.common.enums.Role;
+import com.vamshi.HospitalManagementSystem.exceptions.BadRequestException;
 import com.vamshi.HospitalManagementSystem.inventory.entities.MedicineEntity;
 import com.vamshi.HospitalManagementSystem.inventory.repositories.InventoryRepository;
 import com.vamshi.HospitalManagementSystem.pharmacy.dtos.DispenseItemRequest;

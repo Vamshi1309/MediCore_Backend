@@ -16,6 +16,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
 import com.vamshi.HospitalManagementSystem.auth.dto.AuthResponse;
 import com.vamshi.HospitalManagementSystem.auth.dto.PatientLoginRequest;
 import com.vamshi.HospitalManagementSystem.auth.entities.RefreshTokenEntity;
@@ -27,47 +29,54 @@ import com.vamshi.HospitalManagementSystem.user.repositories.UserRepository;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceImplTest {
+
     @Mock
-    UserRepository userRepository;
+    private AuthenticationManager authenticationManager;
+
     @Mock
-    AuthenticationManager authenticationManager;
+    private JwtUtil jwtUtil;
+
     @Mock
-    JwtUtil jwtUtil;
+    private UserRepository userRepository;
+
     @Mock
-    RefreshTokenRepository refreshTokenRepository;
+    private PasswordEncoder passwordEncoder;
+
+    @Mock
+    private RefreshTokenRepository refreshTokenRepository;
 
     @InjectMocks
-    AuthServiceImpl authService;
+    private AuthServiceImpl authService;
 
     @Test
-    public void patientLogin_withValidCredentials_returnsTokens() {
-        // Arrange
-        PatientLoginRequest request = PatientLoginRequest.builder()
-                .phoneNumber("9999999990")
-                .password("test@123")
-                .build();
+    public void patientLogin_withValidCredentials_shouldReturnAuthResponse() {
 
-        UserEntity user = UserEntity.builder()
+        // Arrange
+        UserEntity userEntity = UserEntity.builder()
                 .id(UUID.randomUUID())
-                .name("vamshi")
-                .phoneNumber("9999999990")
+                .phoneNumber("9876543211")
                 .password("hashed-pw")
                 .role(Role.PATIENT)
                 .isActive(true)
                 .build();
 
-        when(userRepository.findByPhoneNumber(request.getPhoneNumber())).thenReturn(Optional.of(user));
+        PatientLoginRequest req = PatientLoginRequest.builder()
+                .phoneNumber("9876543211")
+                .password("password")
+                .build();
+
+        when(userRepository.findByPhoneNumber("9876543211")).thenReturn(Optional.of(userEntity));
         when(jwtUtil.generateAccessToken(any(UserDetails.class))).thenReturn("access-token");
         when(jwtUtil.generateRefreshToken(any(UserDetails.class))).thenReturn("refresh-token");
+        when(refreshTokenRepository.save(any(RefreshTokenEntity.class))).thenReturn(new RefreshTokenEntity());
 
         // Act
-        AuthResponse response = authService.patientLogin(request);
+        AuthResponse response = authService.patientLogin(req);
 
         // Assert
+        verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
         assertEquals("access-token", response.getAccessToken());
         assertEquals("refresh-token", response.getRefreshToken());
-
-        verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
         verify(refreshTokenRepository).save(any(RefreshTokenEntity.class));
     }
 }
