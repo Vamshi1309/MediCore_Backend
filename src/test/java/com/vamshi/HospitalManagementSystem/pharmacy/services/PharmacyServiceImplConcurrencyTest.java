@@ -129,7 +129,8 @@ class PharmacyServiceImplConcurrencyTest {
     }
 
     private DispenseMedicineRequest requestFor(UUID prescriptionId) {
-        DispenseItemRequest item = new DispenseItemRequest();
+        DispenseItemRequest item = DispenseItemRequest.builder().medicineId(medicine.getId()).quantityDispensed(1)
+                .build();
         item.setMedicineId(medicine.getId());
         item.setQuantityDispensed(1);
 
