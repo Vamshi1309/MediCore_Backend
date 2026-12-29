@@ -1,6 +1,9 @@
 package com.vamshi.HospitalManagementSystem.appointment.repositories;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -136,7 +139,7 @@ public class AppointmentRepositoryTest {
         boolean res = appointmentRepository.existsByPatientIdAndDoctorId(patient1.getId(), doctor.getId());
 
         // Assert
-        assertEquals(true, res);
+        assertTrue(res);
     }
 
     @Test
@@ -175,6 +178,6 @@ public class AppointmentRepositoryTest {
         boolean res = appointmentRepository.existsByPatientIdAndDoctorId(patient2.getId(), doctor.getId());
 
         // Assert
-        assertEquals(false, res);
+        assertFalse(res);
     }
 }
