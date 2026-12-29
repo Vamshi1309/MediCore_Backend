@@ -117,4 +117,64 @@ public class AppointmentRepositoryTest {
         assertEquals(saved1.getDoctor().getId(), response.getDoctor().getId());
         // So on
     }
+
+    @Test
+    public void return_true_if_appointment_exists_with_patientId_and_doctorId() {
+        // Arrange
+        AppointmentEntity appointment = AppointmentEntity.builder()
+                .patient(patient1)
+                .doctor(doctor)
+                .createdBy(receptionist)
+                .scheduledAt(LocalDateTime.now().plusDays(2))
+                .build();
+
+        appointmentRepository.save(appointment);
+        testManager.flush();
+        testManager.clear();
+
+        // Act
+        boolean res = appointmentRepository.existsByPatientIdAndDoctorId(patient1.getId(), doctor.getId());
+
+        // Assert
+        assertEquals(true, res);
+    }
+
+    @Test
+    public void return_false_if_appointment_not_exists_with_patientId_and_doctorId() {
+        // Arrange
+        AppointmentEntity appointment1 = AppointmentEntity.builder()
+                .patient(patient1)
+                .doctor(doctor)
+                .createdBy(receptionist)
+                .scheduledAt(LocalDateTime.now().plusDays(2))
+                .build();
+
+        UserEntity user = UserEntity.builder()
+                .name("doctor-2")
+                .password("pass")
+                .staffId("Doc-02")
+                .role(Role.DOCTOR)
+                .isActive(true)
+                .build();
+
+        UserEntity doctor2 = userRepository.save(user);
+
+        AppointmentEntity appointment2 = AppointmentEntity.builder()
+                .patient(patient2)
+                .doctor(doctor2)
+                .createdBy(receptionist)
+                .scheduledAt(LocalDateTime.now().plusDays(2))
+                .build();
+
+        appointmentRepository.save(appointment1);
+        appointmentRepository.save(appointment2);
+        testManager.flush();
+        testManager.clear();
+
+        // Act
+        boolean res = appointmentRepository.existsByPatientIdAndDoctorId(patient2.getId(), doctor.getId());
+
+        // Assert
+        assertEquals(false, res);
+    }
 }
